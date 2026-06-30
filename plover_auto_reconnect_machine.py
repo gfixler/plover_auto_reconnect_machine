@@ -2,6 +2,10 @@ from plover import log
 from plover.engine import StenoEngine
 from plover.machine.base import STATE_ERROR, SerialStenotypeBase
 
+import os
+
+from pathlib import Path
+
 from serial.tools import list_ports
 
 from time import sleep
@@ -62,7 +66,16 @@ class AutoReconnectMachine:
             self._lock.notify()
 
     def _port_exists(self, portName):
+        # Don't canonicalize anything if Windows; they're not paths
+        if os.name == "nt":
+            for port in list_ports.comports():
+                if port.device == portName:
+                    return True
+            return False
+
+        # Resolve filesystem paths for comparison on non-Windows platforms
+        canonicalPort = str(Path(portName).resolve())
         for port in list_ports.comports():
-            if port.device == portName:
+            if str(Path(port.device).resolve()) == canonicalPort:
                 return True
         return False
